@@ -1,0 +1,62 @@
+name: CI
+
+on:
+    push:
+        branches:
+            -main
+    pull_request:
+        branches:
+            -main
+
+jobs:
+    lint:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7
+
+            - name: Run shellcheck
+              run: |
+                sudo apt-get install shellcheck
+                shellcheck scripts/*.sh
+
+            - name: Run hadolint
+              run: docker run --rm -i hadolint/hadolint:v2.12.0 < app/Dockerfile
+
+    build:
+        needs: lint
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7
+
+            - name: Build Docker image
+              run: docker build --build-arg BUILD_SHA=${{ github.sha }} -t nginx-app:latest .
+
+    test:
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7
+
+            - name: Build and run Docker image
+              run: |
+                docker build --build-arg BUILD_SHA=${{ github.sha }} -t nginx-app:latest .
+                docker run -d --name nginx-app -p 8080:8080 nginx-app:latest
+
+            - name: Wait for readiness and run tests
+              run: |
+                for i in {1..30}; do
+                  if curl -s http://localhost:8080/healthz; then
+                    echo "Application is ready"
+                    exit 0
+                  fi
+                  sleep 1
+                  done
+                  echo "Application was not ready after 30 seconds" >&2
+                  docker logs nginx-app
+                  exit 1
+
+            - name: Run healthcheck test
+              run: ./scripts/healthcheck.sh http://localhost:8080
