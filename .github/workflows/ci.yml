@@ -8,6 +8,8 @@ on:
         branches:
             - main
 
+permissions:
+    contents: read
 jobs:
     lint:
         runs-on: ubuntu-latest
@@ -63,3 +65,32 @@ jobs:
 
             - name: Run healthcheck test
               run: ./scripts/healthcheck.sh http://localhost:8080
+
+    publish:
+        needs: test
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7
+
+            - name: Build Docker image
+              run: docker build --build-arg BUILD_SHA=${{ github.sha }} -t nginx-app:1.0 app/
+
+            - name: Log in to GitHub Container Registry
+              uses: docker/login-action@v4
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Tag and push
+              run: |
+                IMAGE="ghcr.io/rid1lawal/devops-intern-final"
+                docker tag nginx-app:1.0 "$IMAGE:${{ github.sha }}"
+                docker tag nginx-app:1.0 "$IMAGE:latest"
+                docker push "$IMAGE:${{ github.sha }}"
+                docker push "$IMAGE:latest"
