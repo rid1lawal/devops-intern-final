@@ -3,10 +3,10 @@ name: CI
 on:
     push:
         branches:
-            -main
+            - main
     pull_request:
         branches:
-            -main
+            - main
 
 jobs:
     lint:
@@ -31,7 +31,10 @@ jobs:
               uses: actions/checkout@v7
 
             - name: Build Docker image
-              run: docker build --build-arg BUILD_SHA=${{ github.sha }} -t nginx-app:latest .
+              run: docker build --build-arg BUILD_SHA=${{ github.sha }} -t nginx-app:latest app/
+
+            - name: Show image size
+              run: docker images nginx-app:latest
 
     test:
         needs: build
@@ -42,7 +45,7 @@ jobs:
 
             - name: Build and run Docker image
               run: |
-                docker build --build-arg BUILD_SHA=${{ github.sha }} -t nginx-app:latest .
+                docker build --build-arg BUILD_SHA=${{ github.sha }} -t nginx-app:latest app/
                 docker run -d --name nginx-app -p 8080:8080 nginx-app:latest
 
             - name: Wait for readiness and run tests
@@ -53,10 +56,10 @@ jobs:
                     exit 0
                   fi
                   sleep 1
-                  done
-                  echo "Application was not ready after 30 seconds" >&2
-                  docker logs nginx-app
-                  exit 1
+                done
+                echo "Application was not ready after 30 seconds" >&2
+                docker logs nginx-app
+                exit 1
 
             - name: Run healthcheck test
               run: ./scripts/healthcheck.sh http://localhost:8080
