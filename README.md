@@ -79,7 +79,7 @@ From a fresh clone to a running application, in eight commands. Use separate ter
 
 ```sh
 # 1. Get the code
-git clone https://github.com/rid1lawal/devops-intern-final.git && cd REPO
+git clone https://github.com/rid1lawal/devops-intern-final.git && cd devops-intern-final
 
 # 2-3. Build and run the container locally
 docker build --build-arg BUILD_SHA="$(git rev-parse --short HEAD)" -t myapp:local app/
@@ -100,8 +100,6 @@ nomad job run -var image_repository=ghcr.io/rid1lawal/devops-intern-final -var i
 # 8. Start Loki, Promtail and Grafana (Grafana: http://localhost:3000)
 docker compose -f monitoring/docker-compose.yaml up -d
 ```
-
-Step 7 needs the GHCR package to be public, or the `auth` block added to the job file. Clean up with `docker rm -f myapp`, `nomad job stop -purge nginx-app` and `docker compose -f monitoring/docker-compose.yaml down`.
 
 ## Repository layout
 
